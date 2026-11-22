@@ -3,12 +3,14 @@
 ## 核心元資料 (Metadata)
 - **Repository**：lianghao02/16_Wuxia-Typing-Legend
 - **Branch**：master
-- **Commit SHA**：4656237（master；已含 PR #1 合併，版本仍為 v2.2.3，未升版）
+- **Commit SHA**：`cef5e69`（`v2.2.4` 發布提交 `9e49774` 暨 `2026-11-22` README 與驗證指令補齊；前版 `v2.2.3` 基準 `4656237`）
 - **Skill Version**：v1.0.0
-- **Task Type**：AUDIT / IMPROVE / HANDOFF（2026-10-22 雲端評估與介面修正）
-- **Local Path Hint**：.codex/worktrees/wuxia-v2.2.3
+- **Task Type**：RELEASE / DOCS
+- **Local Path Hint**：16_Wuxia-Typing-Legend
 
 ## 目前狀態
+
+2026-11-22：已於 `master` 發布 **v2.2.4**（`9e49774`，戰鬥資訊分層、清空確認與 GitHub Actions CI；`npm test` `99/99` 通過）並補齊 `README.md` 版本摘要與核心驗證指令（`cef5e69`）。以下保留 `v2.2.3` 雲端評估詳細記錄。
 
 2026-10-22（雲端）：整體評估、遊戲性分析與介面檢測已完成，PR #1 已合併進 master（合併提交 4656237）。npm test 99／99 通過，GitHub Actions 的 npm-test 在 push 與 PR 皆成功。前一段「補毒火冰／丹藥測試」已提交（5085622），不再是未提交狀態。未升版、未建立新標籤或 Release。
 
