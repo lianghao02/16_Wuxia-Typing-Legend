@@ -48,11 +48,48 @@ export const MAX_HERO_HP_CAP = 250;
 
 export class StorageEngine {
   constructor() {
+    this.lastError = null;
+    this._errorListeners = new Set();
     this.state = this.load();
     // 舊進度只有一份，保留於江湖題本，不推定屬於哪個年級。
     this.state.practiceProfiles ||= {};
     this.state.activePracticeKey ||= 'jianghu';
     this.capturePracticeProfile();
+  }
+
+  onError(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this._errorListeners.add(listener);
+    return () => this._errorListeners.delete(listener);
+  }
+
+  getLastError() {
+    return this.lastError;
+  }
+
+  _getStorage() {
+    if (typeof localStorage === 'undefined') {
+      return null;
+    }
+    return localStorage;
+  }
+
+  _reportError(operation, error) {
+    const info = {
+      operation,
+      message: error?.message || String(error || '未知存檔錯誤'),
+      timestamp: Date.now()
+    };
+    this.lastError = info;
+    console.warn(`[StorageEngine] ${operation} 存檔異常：${info.message}`);
+    for (const listener of this._errorListeners) {
+      try { listener(info); } catch {}
+    }
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent('wuxia:storage-error', { detail: info }));
+      } catch {}
+    }
   }
 
   capturePracticeProfile() {
@@ -86,7 +123,9 @@ export class StorageEngine {
 
   load() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const storage = this._getStorage();
+      if (!storage) return structuredClone(DEFAULT_SAVE);
+      const raw = storage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_SAVE);
       const parsed = JSON.parse(raw);
       const maxHp = Math.min(MAX_HERO_HP_CAP, Math.max(100, Number(parsed.maxHp) || 100));
@@ -102,6 +141,7 @@ export class StorageEngine {
         }
       }
 
+      this.lastError = null;
       return {
         ...structuredClone(DEFAULT_SAVE),
         ...parsed,
@@ -117,7 +157,8 @@ export class StorageEngine {
           ...(parsed.savedSession || {})
         }
       };
-    } catch {
+    } catch (error) {
+      this._reportError('load', error);
       return structuredClone(DEFAULT_SAVE);
     }
   }
@@ -125,9 +166,14 @@ export class StorageEngine {
   save() {
     this.capturePracticeProfile();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-    } catch {
-      // 容錯私人瀏覽模式配額
+      const storage = this._getStorage();
+      if (!storage) return false;
+      storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+      this.lastError = null;
+      return true;
+    } catch (error) {
+      this._reportError('save', error);
+      return false;
     }
   }
 

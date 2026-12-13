@@ -91,6 +91,8 @@ export class WuxiaGameApp {
     this.isMistakeDrill = false;
 
     this.enemyAtb = 0; // 0 ~ 1
+    this.atbTimerId = null;
+    this.storageWarningShown = false;
     this.qiOrbs = 0;   // 0 ~ 5
     this.isEnemyFrozen = false;
     this.isBattlePaused = false;
@@ -102,9 +104,23 @@ export class WuxiaGameApp {
 
     window.__wuxiaApp = this;
     this.initDOM();
+    this.bindStorageErrorNotice();
     this.bindTypingEvents();
     this.initBattleRenderer();
     this.startAtbTimer();
+  }
+
+  bindStorageErrorNotice() {
+    const notify = (info) => {
+      if (this.storageWarningShown) return;
+      this.storageWarningShown = true;
+      const actionLabel = info?.operation === 'load' ? '讀取存檔失敗，已改用初始進度' : '存檔寫入異常，目前進度可能無法保留';
+      this.showSkillFloatingBanner(`⚠️ ${actionLabel}`);
+    };
+    if (this.storage.getLastError?.()) {
+      notify(this.storage.getLastError());
+    }
+    this.storage.onError?.(notify);
   }
 
   getEquippedWeapon() {
@@ -812,7 +828,11 @@ export class WuxiaGameApp {
   }
 
   startAtbTimer() {
-    setInterval(() => {
+    if (this.atbTimerId !== null) {
+      clearInterval(this.atbTimerId);
+      this.atbTimerId = null;
+    }
+    this.atbTimerId = setInterval(() => {
       if (this.isBattlePaused || this.isBackgroundPaused || !this.typing.active || this.isEnemyFrozen) return;
       let interval = this.currentStage?.enemy?.attackIntervalMs || 0;
       if (interval <= 0) {

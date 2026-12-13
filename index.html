@@ -13,4 +13,14 @@
 <nav id="controls" hidden aria-label="遊戲操作"><button id="home">江湖首頁</button><button id="shop">客棧</button><button id="settings">設定</button><button id="ultimate" disabled>絕招 0／5 · Alt＋1</button><button id="show-keyboard" hidden>鍵盤 Tab</button><button id="fullscreen-control-btn" title="切換全螢幕 (F11)">⛶ 全螢幕</button></nav>
 <div id="notice" role="status" aria-live="polite"></div>
 <dialog id="panel"><div id="panel-content"></div></dialog>
+<script>
+if (window.location.protocol === 'file:') {
+  var banner = document.createElement('div');
+  banner.id = 'file-protocol-guide';
+  banner.setAttribute('role', 'alert');
+  banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#2b1d12;color:#fef3c7;border-bottom:2px solid #d4a44a;padding:12px 16px;font-family:"Microsoft JhengHei","PingFang TC",sans-serif;font-size:14px;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 12px rgba(0,0,0,0.45);';
+  banner.innerHTML = '<span>⚠️ 偵測到直接以本機檔案（<code>file://</code>）開啟，瀏覽器會阻擋 ES 模組載入導致畫面無法運作。請改雙擊專案根目錄的 <strong>start_game.bat</strong>，或在終端機執行 <code>npm run dev</code> 後以 <code>http://localhost:5173</code> 開啟。</span><button type="button" style="background:#d4a44a;color:#1f160d;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer;flex-shrink:0;" onclick="this.parentElement.remove()">我知道了</button>';
+  document.body.prepend(banner);
+}
+</script>
 <script type="module" src="./src/adventure.js"></script></body></html>

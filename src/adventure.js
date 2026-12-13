@@ -646,6 +646,31 @@ function finish() {
     <p class="muted">${profile.stage===30?'你已完成整段故事。可以隨時點選「選關」重遊任一關卡，或在設定選擇更高境界。':`下一站：${ADVENTURE_STAGES[profile.stage].name}`}</p>
     <div class="actions"><button class="primary" data-action="continue">${profile.stage===30?'查看江湖足跡':'繼續冒險'} · Enter</button><button class="${affordableGear?'shop-glow':''}" data-action="shop">${escape(shopBtnLabel)}</button><button data-action="footprints">🗺️ 選關</button><button data-action="home">休息一下</button></div>`, 'result');
 }
+const SHOP_ITEM_FALLBACK_SVG =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect x="4" y="4" width="56" height="56" rx="12" fill="#23313c" stroke="#c8a86b" stroke-width="2.5"/>' +
+      '<path d="M22 42 L42 22 M34 20 L44 20 L44 30" fill="none" stroke="#e8d4a2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="24" cy="40" r="3" fill="#c8a86b"/>' +
+    '</svg>'
+  );
+
+const SHOPKEEPER_FALLBACK_SVG =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 240">' +
+      '<rect width="180" height="240" fill="#1e2a33"/>' +
+      '<circle cx="90" cy="82" r="28" fill="#d9c4a1" opacity="0.9"/>' +
+      '<path d="M44 198 C46 144 64 126 90 126 C116 126 134 144 136 198 Z" fill="#5b6d78"/>' +
+      '<text x="90" y="222" text-anchor="middle" fill="#e8d4a2" font-size="16" font-family="sans-serif">古驛掌櫃</text>' +
+    '</svg>'
+  );
+
+function safeImgHtml(src, alt = '', fallback = SHOP_ITEM_FALLBACK_SVG) {
+  return `<img src="${src}" alt="${escape(alt)}" data-fallback="${fallback}" onerror="this.onerror=null;this.src=this.dataset.fallback;">`;
+}
+
 function shop(tab = shopTab) {
   shopTab = tab;
   if (!['shop', 'battle', 'result', 'home'].includes(view)) resumeView = 'home';
@@ -677,7 +702,7 @@ function shop(tab = shopTab) {
           : save.coins < item.price
           ? `還差 ${item.price - save.coins}`
           : `${item.price} 銅錢結契`;
-        return `<div class="item ${!isUnlocked ? 'locked-item' : ''}"><img src="${item.icon}" alt=""><div><strong>${item.name}</strong><p>${item.desc}</p>${bondInfo}</div><div class="item-actions"><button data-buy-slot="beast" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button>${feedBtn}</div></div>`;
+        return `<div class="item ${!isUnlocked ? 'locked-item' : ''}">${safeImgHtml(item.icon, item.name)}<div><strong>${item.name}</strong><p>${item.desc}</p>${bondInfo}</div><div class="item-actions"><button data-buy-slot="beast" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button>${feedBtn}</div></div>`;
       }).join('');
     } else {
       listHtml = ADVENTURE_WEAPONS.map(item => {
@@ -693,7 +718,7 @@ function shop(tab = shopTab) {
           : save.coins < item.price
           ? `還差 ${item.price - save.coins}`
           : `${item.price} 銅錢購買`;
-        return `<div class="item ${!isUnlocked ? 'locked-item' : ''}"><img src="${item.icon}" alt=""><div><strong>${item.name}</strong><p>${item.desc}</p></div><button data-buy-slot="weapon" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button></div>`;
+        return `<div class="item ${!isUnlocked ? 'locked-item' : ''}">${safeImgHtml(item.icon, item.name)}<div><strong>${item.name}</strong><p>${item.desc}</p></div><button data-buy-slot="weapon" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button></div>`;
       }).join('');
     }
   } else if (shopTab === 'bracer') {
@@ -710,7 +735,7 @@ function shop(tab = shopTab) {
         : save.coins < item.price
         ? `還差 ${item.price - save.coins}`
         : `${item.price} 銅錢購買`;
-      return `<div class="item ${!isUnlocked ? 'locked-item' : ''}"><img src="${item.icon}" alt=""><div><strong>${item.name}</strong><p>${item.desc}</p></div><button data-buy-slot="bracer" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button></div>`;
+      return `<div class="item ${!isUnlocked ? 'locked-item' : ''}">${safeImgHtml(item.icon, item.name)}<div><strong>${item.name}</strong><p>${item.desc}</p></div><button data-buy-slot="bracer" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button></div>`;
     }).join('');
   } else if (shopTab === 'armor') {
     listHtml = ADVENTURE_ARMORS.map(item => {
@@ -726,12 +751,12 @@ function shop(tab = shopTab) {
         : save.coins < item.price
         ? `還差 ${item.price - save.coins}`
         : `${item.price} 銅錢購買`;
-      return `<div class="item ${!isUnlocked ? 'locked-item' : ''}"><img src="${item.icon}" alt=""><div><strong>${item.name}</strong><p>${item.desc}</p></div><button data-buy-slot="armor" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button></div>`;
+      return `<div class="item ${!isUnlocked ? 'locked-item' : ''}">${safeImgHtml(item.icon, item.name)}<div><strong>${item.name}</strong><p>${item.desc}</p></div><button data-buy-slot="armor" data-buy-id="${item.id}" ${active || !isUnlocked ? 'disabled' : ''}>${btnText}</button></div>`;
     }).join('');
   } else {
     listHtml = ADVENTURE_POTIONS.map(item => {
       const cnt = save.potions?.[item.id] || 0;
-      return `<div class="item"><img src="${item.icon}" alt=""><div><strong>${item.name}（持有 ${cnt}／${item.maxStack}）</strong><p>${item.desc}</p></div><button data-buy-potion="${item.id}" ${cnt>=item.maxStack?'disabled':''}>${cnt>=item.maxStack?'已帶滿':save.coins<item.price?`還差 ${item.price-save.coins}`:`${item.price} 銅錢添購`}</button></div>`;
+      return `<div class="item">${safeImgHtml(item.icon, item.name)}<div><strong>${item.name}（持有 ${cnt}／${item.maxStack}）</strong><p>${item.desc}</p></div><button data-buy-potion="${item.id}" ${cnt>=item.maxStack?'disabled':''}>${cnt>=item.maxStack?'已帶滿':save.coins<item.price?`還差 ${item.price-save.coins}`:`${item.price} 銅錢添購`}</button></div>`;
     }).join('');
   }
   const heroMaxHp = getArmorMaxHp(a);
@@ -749,7 +774,7 @@ function shop(tab = shopTab) {
       <button class="${shopTab==='armor'?'active':''}" data-shop-tab="armor">🛡️ 防具（毒火冰抗性）</button>
       <button class="${shopTab==='potion'?'active':''}" data-shop-tab="potion">🧪 隨身丹藥</button>
     </div>
-    <div class="shop-layout"><div class="shop-portrait"><img src="./assets/characters/shopkeeper_idle_v3.png" alt="店小二端茶迎客"></div><div>${listHtml}</div></div>
+    <div class="shop-layout"><div class="shop-portrait">${safeImgHtml('./assets/characters/shopkeeper_idle_v3.png', '店小二端茶迎客', SHOPKEEPER_FALLBACK_SVG)}</div><div>${listHtml}</div></div>
     <div class="actions"><button class="primary" data-action="return">返回 · Esc</button></div>`, 'shop');
 }
 function settings() {

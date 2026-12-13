@@ -47,19 +47,48 @@ export class AudioEngine {
     this.lastAutoWord = '';
     this.bgmAudio = null;
     this.currentBgmFile = null;
+    this.sfxPools = new Map();
+    this.sfxPoolSize = 4;
+    this.sfxMinIntervalMs = 35;
   }
 
   /**
    * 播放高品質開源真實錄音 SFX（冷兵器、擊鍵、破題、受擊、金鐘護印、銅錢）
+   * 採有限音效池複用與短間隔節流，避免高速擊鍵無限建立 Audio 實例造成解碼堆積。
    */
   playSfx(key, playbackRate = 1.0, volumeScale = 1.0) {
     if (this.muted || !this.sfxEnabled) return false;
     const file = SFX_FILES[key];
     if (!file || typeof Audio === 'undefined') return false;
     try {
-      const audio = new Audio(file);
+      let entry = this.sfxPools.get(key);
+      if (!entry) {
+        entry = { pool: [], cursor: 0, lastPlayedAt: 0 };
+        this.sfxPools.set(key, entry);
+      }
+
+      const now = Date.now();
+      if (entry.lastPlayedAt && (now - entry.lastPlayedAt) < this.sfxMinIntervalMs) {
+        return false;
+      }
+
+      let audio = entry.pool.find((a) => a.paused || a.ended);
+      if (!audio) {
+        if (entry.pool.length < this.sfxPoolSize) {
+          audio = new Audio(file);
+          audio.preload = 'auto';
+          entry.pool.push(audio);
+        } else {
+          audio = entry.pool[entry.cursor % entry.pool.length];
+          entry.cursor = (entry.cursor + 1) % entry.pool.length;
+          try { audio.pause(); } catch {}
+        }
+      }
+
+      try { audio.currentTime = 0; } catch {}
       audio.playbackRate = playbackRate;
       audio.volume = Math.min(1.0, Math.max(0.01, this.volume * volumeScale));
+      entry.lastPlayedAt = now;
       const p = audio.play();
       if (p && typeof p.catch === 'function') p.catch(() => {});
       return true;
@@ -76,7 +105,8 @@ export class AudioEngine {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      const p = this.ctx.resume();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     }
   }
 
